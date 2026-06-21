@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理画面モック② — 配点・小テスト設定</title>
+<style>
+:root {
+  --ink: #1a2030;
+  --paper: #f7f7f5;
+  --panel: #ffffff;
+  --muted: #6b7280;
+  --line: #e5e7eb;
+  --line2: #f3f4f6;
+  --accent: #4f46e5;
+  --accent-tint: #eef2ff;
+  --accent-strong: #3730a3;
+  --ok: #059669;
+  --ok-tint: #d1fae5;
+  --warn: #d97706;
+  --warn-tint: #fef3c7;
+  --danger: #dc2626;
+  --danger-tint: #fee2e2;
+  --side-w: 220px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: "Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP",sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.shell { display: flex; min-height: 100vh; }
+
+/* sidebar */
+.side {
+  width: var(--side-w); flex: 0 0 var(--side-w);
+  background: #1e1e2e;
+  display: flex; flex-direction: column;
+  padding: 20px 0;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+.side-logo { font-size: 12px; font-weight: 700; letter-spacing: .1em; color: #7c7c9e; padding: 0 18px 16px; border-bottom: 1px solid #2e2e42; margin-bottom: 12px; }
+.side-logo span { color: #a5b4fc; }
+.nav-section { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: #4a4a6a; padding: 10px 18px 4px; text-transform: uppercase; }
+.nav-item { display: flex; align-items: center; gap: 9px; padding: 9px 18px; font-size: 13px; color: #9ca3b0; cursor: pointer; border-left: 3px solid transparent; }
+.nav-item:hover { background: #2a2a3e; color: #e0e0f0; }
+.nav-item.on { background: #2a2a3e; color: #a5b4fc; border-left-color: #a5b4fc; font-weight: 600; }
+.nav-item .ic { font-size: 15px; width: 18px; text-align: center; }
+
+/* main */
+.main { flex: 1; min-width: 0; background: var(--paper); }
+.topbar { background: var(--panel); border-bottom: 1px solid var(--line); padding: 12px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+.topbar .breadcrumb { font-size: 13px; color: var(--muted); }
+.topbar .breadcrumb b { color: var(--ink); }
+
+.content { padding: 28px 28px 80px; display: flex; flex-direction: column; gap: 28px; }
+
+/* section title */
+.section-title {
+  font-size: 18px; font-weight: 700; padding-bottom: 10px;
+  border-bottom: 2px solid var(--accent); color: var(--ink);
+  margin-bottom: 4px; display: flex; align-items: center; gap: 10px;
+}
+.section-title .snum {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: var(--accent); color: #fff;
+  font-size: 13px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* card */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.card-head { padding: 14px 18px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+.card-head h2 { font-size: 14px; font-weight: 700; }
+.card-head .sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+.card-body { padding: 20px; }
+
+/* ratio slider */
+.ratio-wrap { display: flex; flex-direction: column; gap: 16px; }
+.ratio-row { display: flex; align-items: center; gap: 16px; }
+.ratio-label { font-size: 13px; font-weight: 700; width: 120px; flex: 0 0 120px; }
+.ratio-bar-wrap { flex: 1; position: relative; }
+.ratio-bar-bg { height: 12px; border-radius: 99px; background: var(--line); position: relative; overflow: hidden; }
+.ratio-bar-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width .2s; }
+.ratio-input {
+  width: 64px; font: inherit; font-size: 18px; font-weight: 800;
+  border: 1.5px solid var(--accent); border-radius: 9px;
+  padding: 6px 10px; text-align: center; color: var(--accent); background: var(--accent-tint);
+  outline: none;
+}
+.ratio-unit { font-size: 13px; color: var(--muted); width: 16px; }
+
+.ratio-visual {
+  display: flex; height: 36px; border-radius: 10px; overflow: hidden;
+  border: 1px solid var(--line); margin-top: 4px;
+}
+.ratio-seg-a { background: var(--accent); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; transition: width .2s; }
+.ratio-seg-b { background: #10b981; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 12px; font-weight: 700; transition: width .2s; }
+
+.total-check { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 10px; }
+.total-check .ok { color: var(--ok); font-weight: 700; }
+
+/* dept bonus */
+.dept-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.dept-table th { background: var(--line2); color: var(--muted); font-weight: 600; font-size: 11px; text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+.dept-table td { padding: 11px 14px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
+.dept-table tr:last-child td { border-bottom: none; }
+.dept-table td:last-child { text-align: right; }
+.bonus-input-wrap { display: flex; align-items: center; gap: 8px; }
+.bonus-input {
+  width: 70px; font: inherit; font-size: 15px; font-weight: 700;
+  border: 1.5px solid var(--line); border-radius: 8px;
+  padding: 6px 10px; text-align: center; color: var(--ink); background: var(--panel);
+  outline: none;
+}
+.bonus-input:focus { border-color: var(--accent); }
+.bonus-max { font-size: 11px; color: var(--muted); }
+.bonus-bar-wrap { display: flex; align-items: center; gap: 8px; flex: 1; }
+.bonus-bar-bg { flex: 1; height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bonus-bar-fill { height: 100%; border-radius: 99px; background: var(--warn); }
+.dept-badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.d-hall { background: #ede9fe; color: #5b21b6; }
+.d-food { background: #fef3c7; color: #92400e; }
+.d-admin { background: #d1fae5; color: #065f46; }
+
+.notice-box { background: var(--warn-tint); border: 1px solid #fde68a; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #92400e; line-height: 1.7; margin-bottom: 16px; }
+.notice-box b { color: #78350f; }
+.info-box { background: var(--accent-tint); border: 1px solid #c7d2fe; border-radius: 10px; padding: 10px 14px; font-size: 12px; color: #3730a3; line-height: 1.7; margin-bottom: 16px; }
+
+/* steps */
+.steps { display: flex; flex-direction: column; gap: 20px; }
+.step { display: flex; gap: 16px; }
+.step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex: 0 0 28px; margin-top: 2px; }
+.step-body { flex: 1; }
+.step-title { font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+
+/* column table */
+.col-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.col-table th { background: var(--line2); color: var(--muted); font-weight: 600; text-align: left; padding: 8px 10px; border: 1px solid var(--line); }
+.col-table td { padding: 8px 10px; border: 1px solid var(--line2); vertical-align: top; line-height: 1.6; }
+.col-table .req { color: var(--danger); font-weight: 700; }
+.col-table .opt { color: var(--muted); }
+
+/* upload drop */
+.drop-zone {
+  border: 2px dashed #c7d2fe; border-radius: 14px;
+  padding: 36px 24px; text-align: center;
+  background: var(--accent-tint); color: var(--muted);
+  cursor: pointer; transition: border-color .15s;
+}
+.drop-zone:hover { border-color: var(--accent); }
+.drop-zone .drop-icon { font-size: 36px; margin-bottom: 10px; }
+.drop-zone .drop-main { font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.drop-zone .drop-sub { font-size: 12px; }
+.drop-zone .btn-file { display: inline-block; margin-top: 12px; padding: 8px 20px; background: var(--accent); color: #fff; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; }
+
+/* preview table */
+.preview-wrap { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.preview-head { background: var(--line2); padding: 10px 14px; font-size: 12px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: space-between; }
+.preview-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.preview-table th { background: #f9fafb; color: var(--muted); font-weight: 600; font-size: 11px; text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.preview-table td { padding: 8px 10px; border-bottom: 1px solid var(--line2); vertical-align: top; }
+.preview-table tr:last-child td { border-bottom: none; }
+.preview-table .q-text { max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ans-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--ok-tint); color: var(--ok); }
+.img-badge { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; }
+.img-missing { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--danger-tint); color: var(--danger); }
+
+/* image upload */
+.img-list { display: flex; flex-direction: column; gap: 8px; }
+.img-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.img-thumb { width: 48px; height: 48px; border-radius: 8px; background: var(--line2); display: flex; align-items: center; justify-content: center; font-size: 22px; flex: 0 0 48px; overflow: hidden; }
+.img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.img-info { flex: 1; }
+.img-info .fname { font-size: 13px; font-weight: 600; }
+.img-info .fmeta { font-size: 11px; color: var(--muted); }
+.img-status-ok { font-size: 11px; font-weight: 700; color: var(--ok); }
+.img-status-ng { font-size: 11px; font-weight: 700; color: var(--danger); }
+.img-row-missing { border-color: #fca5a5; background: var(--danger-tint); }
+
+/* action row */
+.row-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--line); margin-top: 8px; }
+.btn-primary { padding: 9px 22px; background: var(--accent); color: #fff; border: none; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn-secondary { padding: 9px 20px; background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 9px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.btn-outline { padding: 8px 18px; background: transparent; color: var(--accent); border: 1.5px solid var(--accent); border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.btn-outline:hover { background: var(--accent-tint); }
+
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.badge-done { background: var(--ok-tint); color: var(--ok); }
+.badge-warn { background: var(--warn-tint); color: var(--warn); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- sidebar -->
+<aside class="side">
+  <div class="side-logo">管理メニュー <span>admin</span></div>
+  <div class="nav-section">評価管理</div>
+  <div class="nav-item"><span class="ic">▤</span>ダッシュボード</div>
+  <div class="nav-item"><span class="ic">👥</span>社員管理</div>
+  <div class="nav-item"><span class="ic">⇄</span>評価フロー設定</div>
+  <div class="nav-section">配点・加点</div>
+  <div class="nav-item on"><span class="ic">⚖️</span>評価配点設定</div>
+  <div class="nav-section">小テスト</div>
+  <div class="nav-item"><span class="ic">✎</span>設問アップロード</div>
+  <div class="nav-item"><span class="ic">🖼</span>挿絵画像アップロード</div>
+  <div class="nav-item"><span class="ic">📅</span>受講スケジュール</div>
+  <div class="nav-section">システム</div>
+  <div class="nav-item"><span class="ic">🔒</span>IPアドレス設定</div>
+  <div class="nav-item"><span class="ic">▤</span>操作ログ</div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb"><b>評価配点設定 ／ 小テスト管理</b></div>
+    <div style="font-size:12px;color:var(--muted)">管理者ログイン中</div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ SECTION 1：評価配点 ═══ -->
+    <div>
+      <div class="section-title"><span class="snum">1</span>評価配点設定</div>
+    </div>
+
+    <!-- 1-A コンピテンシー:小テスト 割合 -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>コンピテンシー評価 ／ 小テスト 配点割合</h2>
+          <div class="sub">合計が100%になるように設定してください</div>
+        </div>
+        <span class="badge badge-done">設定済</span>
+      </div>
+      <div class="card-body">
+        <div class="ratio-wrap">
+          <div class="ratio-row">
+            <div class="ratio-label">コンピテンシー評価</div>
+            <div class="ratio-bar-wrap">
+              <div class="ratio-bar-bg"><div class="ratio-bar-fill" style="width:70%"></div></div>
+            </div>
+            <input class="ratio-input" type="number" value="70" min="0" max="100">
+            <div class="ratio-unit">%</div>
+          </div>
+          <div class="ratio-row">
+            <div class="ratio-label">小テスト</div>
+            <div class="ratio-bar-wrap">
+              <div class="ratio-bar-bg"><div class="ratio-bar-fill" style="width:30%;background:#10b981"></div></div>
+            </div>
+            <input class="ratio-input" type="number" value="30" min="0" max="100" style="border-color:#10b981;color:#10b981;background:#f0fdf4">
+            <div class="ratio-unit">%</div>
+          </div>
+
+          <div class="ratio-visual">
+            <div class="ratio-seg-a" style="width:70%">コンピテンシー 70%</div>
+            <div class="ratio-seg-b" style="width:30%">小テスト 30%</div>
+          </div>
+
+          <div class="total-check">
+            <span class="ok">✓ 合計 100%</span>
+            <span style="font-size:12px;color:var(--muted)">— 合計が100%でないと保存できません</span>
+          </div>
+        </div>
+        <div class="row-actions">
+          <button class="btn-secondary">キャンセル</button>
+          <button class="btn-primary">配点を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1-B 部門別加点 -->
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>部門別 特別加点設定</h2>
+          <div class="sub">部門ごとに最大10点の加点を任意設定できます（0点＝加点なし）</div>
+        </div>
+        <span class="badge badge-done">設定済</span>
+      </div>
+      <div class="card-body">
+        <div class="notice-box">
+          <b>加点の仕組み：</b>この加点は最終スコアに上乗せされます。部門の繁忙度・難易度などを考慮して管理者が任意設定します。0点に設定すると加点なし（無効）になります。
+        </div>
+        <table class="dept-table">
+          <thead>
+            <tr>
+              <th>部門</th>
+              <th>加点（最大10点）</th>
+              <th>バー</th>
+              <th>メモ</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="dept-badge d-hall">ホール部門</span></td>
+              <td>
+                <div class="bonus-input-wrap">
+                  <input class="bonus-input" type="number" value="5" min="0" max="10">
+                  <span class="bonus-max">/ 10点</span>
+                </div>
+              </td>
+              <td>
+                <div class="bonus-bar-wrap">
+                  <div class="bonus-bar-bg"><div class="bonus-bar-fill" style="width:50%"></div></div>
+                  <span style="font-size:12px;color:var(--warn);font-weight:700">5pt</span>
+                </div>
+              </td>
+              <td><input type="text" value="繁忙度考慮" style="border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;color:var(--muted);width:140px;background:var(--paper)"></td>
+            </tr>
+            <tr>
+              <td><span class="dept-badge d-food">飲食部門</span></td>
+              <td>
+                <div class="bonus-input-wrap">
+                  <input class="bonus-input" type="number" value="3" min="0" max="10">
+                  <span class="bonus-max">/ 10点</span>
+                </div>
+              </td>
+              <td>
+                <div class="bonus-bar-wrap">
+                  <div class="bonus-bar-bg"><div class="bonus-bar-fill" style="width:30%"></div></div>
+                  <span style="font-size:12px;color:var(--warn);font-weight:700">3pt</span>
+                </div>
+              </td>
+              <td><input type="text" value="接客難易度" style="border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;color:var(--muted);width:140px;background:var(--paper)"></td>
+            </tr>
+            <tr>
+              <td><span class="dept-badge d-admin">管理部門</span></td>
+              <td>
+                <div class="bonus-input-wrap">
+                  <input class="bonus-input" type="number" value="0" min="0" max="10">
+                  <span class="bonus-max">/ 10点</span>
+                </div>
+              </td>
+              <td>
+                <div class="bonus-bar-wrap">
+                  <div class="bonus-bar-bg"><div class="bonus-bar-fill" style="width:0%"></div></div>
+                  <span style="font-size:12px;color:var(--muted);font-weight:700">0pt</span>
+                </div>
+              </td>
+              <td><input type="text" placeholder="メモ（任意）" style="border:1px solid var(--line);border-radius:7px;padding:5px 8px;font:inherit;font-size:12px;color:var(--muted);width:140px;background:var(--paper)"></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="row-actions">
+          <button class="btn-secondary">キャンセル</button>
+          <button class="btn-primary">加点設定を保存</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 2：設問アップロード ═══ -->
+    <div style="margin-top:12px">
+      <div class="section-title"><span class="snum">2</span>小テスト 設問アップロード</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>設問データのアップロード</h2>
+          <div class="sub">Excelテンプレートに記入してアップロードしてください。現在の設問セットは差し替えになります。</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="steps">
+
+          <!-- step 1 -->
+          <div class="step">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title">テンプレートをダウンロード</div>
+              <button class="btn-outline">⬇ 設問テンプレート.xlsx をダウンロード</button>
+              <div style="font-size:12px;color:var(--muted);margin-top:8px">テンプレートには「設問」シートと「評価割当」シートがあります。記入例入り。</div>
+            </div>
+          </div>
+
+          <!-- step 2 列構成 -->
+          <div class="step">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title">列構成にしたがって記入（1行＝1設問）</div>
+              <table class="col-table">
+                <thead>
+                  <tr><th>列</th><th>必須</th><th>入力例</th><th>説明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>No.</td><td class="req">必須</td><td>1</td><td>設問番号（1〜）</td></tr>
+                  <tr><td>設問文</td><td class="req">必須</td><td>次の空欄に入れる語句を選べ。</td><td>問題文。改行可。</td></tr>
+                  <tr><td>選択肢1</td><td class="req">必須</td><td>ア．シェアビジネス</td><td>最低2択・最大4択</td></tr>
+                  <tr><td>選択肢2</td><td class="req">必須</td><td>イ．マーケットシェア</td><td></td></tr>
+                  <tr><td>選択肢3</td><td class="opt">任意</td><td>ウ．サブスクリプション</td><td>空欄なら3択になる</td></tr>
+                  <tr><td>選択肢4</td><td class="opt">任意</td><td></td><td>空欄なら3択/2択になる</td></tr>
+                  <tr><td>正答</td><td class="req">必須</td><td>1</td><td>正解の選択肢番号（1〜4）</td></tr>
+                  <tr><td>配点</td><td class="req">必須</td><td>10</td><td>この設問の点数</td></tr>
+                  <tr><td>画像ファイル名</td><td class="opt">任意</td><td>q01_table.png</td><td>挿絵あり設問のみ記入。次のステップで画像をアップロード</td></tr>
+                  <tr><td>解説</td><td class="opt">任意</td><td>フランチャイズとは…</td><td>採点後に表示する解説文（任意）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- step 3 upload -->
+          <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title">記入済みExcelをアップロード</div>
+              <div class="drop-zone">
+                <div class="drop-icon">📄</div>
+                <div class="drop-main">ここにExcelファイルをドラッグ＆ドロップ</div>
+                <div class="drop-sub">または</div>
+                <div class="btn-file">ファイルを選択</div>
+                <div style="font-size:11px;margin-top:10px;color:#6b7280">.xlsx のみ対応　／　最大 10MB</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- step 4 preview（アップロード後） -->
+          <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title">プレビューで内容を確認 → 確定</div>
+              <div class="info-box">
+                アップロード完了。<b>10問・合計100点</b>を読み込みました。内容を確認して「確定して公開」してください。
+              </div>
+              <div class="preview-wrap">
+                <div class="preview-head">
+                  <span>設問プレビュー（10件）</span>
+                  <span style="color:var(--danger);font-size:12px">⚠ 画像未アップロード 2件あり → ステップ3で画像をアップロードしてください</span>
+                </div>
+                <table class="preview-table">
+                  <thead>
+                    <tr><th>No.</th><th>設問文</th><th>択数</th><th>正答</th><th>配点</th><th>画像</th><th>解説</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>1</td>
+                      <td class="q-text">インターネットやスマートフォンを活用するなどして…</td>
+                      <td>3択</td>
+                      <td><span class="ans-badge">1</span></td>
+                      <td>10点</td>
+                      <td style="color:var(--muted)">—</td>
+                      <td><span class="badge" style="background:var(--ok-tint);color:var(--ok)">あり</span></td>
+                    </tr>
+                    <tr>
+                      <td>2</td>
+                      <td class="q-text">仕事の基本となる意識について、適切なものを選べ</td>
+                      <td>3択</td>
+                      <td><span class="ans-badge">3</span></td>
+                      <td>10点</td>
+                      <td><span class="img-badge">q02.png</span></td>
+                      <td style="color:var(--muted)">—</td>
+                    </tr>
+                    <tr>
+                      <td>3</td>
+                      <td class="q-text">報告の仕方に関する記述として、もっとも適切なものを…</td>
+                      <td>3択</td>
+                      <td><span class="ans-badge">1</span></td>
+                      <td>10点</td>
+                      <td><span class="img-missing">q03_table.png 未</span></td>
+                      <td style="color:var(--muted)">—</td>
+                    </tr>
+                    <tr>
+                      <td style="color:var(--muted)" colspan="7">… 他7問（省略）</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="row-actions">
+                <button class="btn-secondary">やり直す</button>
+                <button class="btn-primary" style="opacity:.5;cursor:not-allowed" disabled>確定して公開（画像アップロード後に有効）</button>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- /steps -->
+      </div>
+    </div>
+
+    <!-- ═══ SECTION 3：挿絵画像アップロード ═══ -->
+    <div style="margin-top:12px">
+      <div class="section-title"><span class="snum">3</span>挿絵画像アップロード</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>設問挿絵の画像アップロード</h2>
+          <div class="sub">Excelの「画像ファイル名」列に記入したファイル名と一致する画像をアップロードしてください</div>
+        </div>
+        <span class="badge badge-warn">⚠ 2件 未アップロード</span>
+      </div>
+      <div class="card-body">
+        <div class="info-box" style="margin-bottom:16px">
+          設問Excelで指定された画像ファイル名と<b>完全一致</b>するファイル名でアップロードしてください。ファイル名が一致しない場合は設問に表示されません。
+        </div>
+
+        <!-- 必要な画像一覧 -->
+        <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px">必要な画像一覧（Excelから自動抽出）</div>
+        <div class="img-list">
+          <!-- OK -->
+          <div class="img-row">
+            <div class="img-thumb">🖼</div>
+            <div class="img-info">
+              <div class="fname">q02.png</div>
+              <div class="fmeta">設問2で使用 ／ 248KB</div>
+            </div>
+            <span class="img-status-ok">✓ アップロード済</span>
+          </div>
+          <!-- NG -->
+          <div class="img-row img-row-missing">
+            <div class="img-thumb" style="background:#fee2e2;font-size:24px">？</div>
+            <div class="img-info">
+              <div class="fname" style="color:var(--danger)">q03_table.png</div>
+              <div class="fmeta">設問3で使用 ／ 未アップロード</div>
+            </div>
+            <span class="img-status-ng">✕ 未アップロード</span>
+          </div>
+          <div class="img-row img-row-missing">
+            <div class="img-thumb" style="background:#fee2e2;font-size:24px">？</div>
+            <div class="img-info">
+              <div class="fname" style="color:var(--danger)">q07_seating.png</div>
+              <div class="fmeta">設問7で使用 ／ 未アップロード</div>
+            </div>
+            <span class="img-status-ng">✕ 未アップロード</span>
+          </div>
+        </div>
+
+        <!-- 画像ドロップ -->
+        <div class="drop-zone" style="margin-top:16px;border-color:#fca5a5;background:#fff5f5">
+          <div class="drop-icon">🖼</div>
+          <div class="drop-main" style="color:var(--ink)">未アップロードの画像をドラッグ＆ドロップ</div>
+          <div class="drop-sub">複数ファイルを一度にドロップできます</div>
+          <div class="btn-file">画像ファイルを選択</div>
+          <div style="font-size:11px;margin-top:10px;color:#6b7280">.png / .jpg / .gif 対応　／　1ファイル最大5MB</div>
+        </div>
+
+        <div class="row-actions">
+          <button class="btn-primary" style="opacity:.5;cursor:not-allowed" disabled>全画像アップロード後に設問を公開できます</button>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+</body>
+</html>
